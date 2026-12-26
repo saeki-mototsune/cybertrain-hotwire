@@ -144,12 +144,51 @@ test "the import goes before the others when the commented line is gone" do
 end
 
 test "an import of its own stays" do
-  ["import * as Turbo from '@hotwired/turbo';\n", "import {\n  cache\n} from \"@hotwired/turbo\"\n"].each do |own|
+  ["import * as Turbo from '@hotwired/turbo';\n", "import {\n  cache\n} from \"@hotwired/turbo\"\n",
+   # No comment starts inside a string.
+   "const base = \"https://example.com/*\"\nimport \"@hotwired/turbo\"\n"].each do |own|
     shop do |app|
       app.put(SCRIPT, own)
       app.generate
       assert_equal own, app.read(SCRIPT)
     end
+  end
+end
+
+# What application.js, holding `text`, is after the generator ran.
+def script_after(text)
+  shop do |app|
+    app.put(SCRIPT, text)
+    app.generate
+    return app.read(SCRIPT)
+  end
+end
+
+test "an import in a one-line block comment is not an import" do
+  assert_equal "#{IMPORT}\n/* #{IMPORT} */\nstart()\n", script_after("/* #{IMPORT} */\nstart()\n")
+end
+
+test "an import in a block comment of many lines is not an import" do
+  own = "/*\nLater:\n#{IMPORT}\n*/\nstart()\n"
+  assert_equal "#{IMPORT}\n#{own}", script_after(own)
+end
+
+test "an import after // on a line of code is not an import" do
+  assert_equal "#{IMPORT}\nstart() // #{IMPORT}\n", script_after("start() // #{IMPORT}\n")
+end
+
+test "a new import does not land in a comment" do
+  assert_equal "/*\nimport \"old\"\n*/\n#{IMPORT}\nimport \"chart\"\n", script_after("/*\nimport \"old\"\n*/\nimport \"chart\"\n")
+  own = "/*\n// #{IMPORT}\n*/\nstart()\n"
+  assert_equal "#{IMPORT}\n#{own}", script_after(own)
+end
+
+test "without bin/NAME.rb the line to add is printed" do
+  shop do |app|
+    app.delete("bin/shop.rb")
+    out = app.generate
+    assert_includes out, "bin/shop.rb not found: add #{STREAMS} "
+    assert_equal 1, app.lines("bin/db.rb", STREAMS).size
   end
 end
 

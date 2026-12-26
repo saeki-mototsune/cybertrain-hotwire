@@ -17,6 +17,13 @@ class Cybertrain::Generators::HotwireGenerator < Cybertrain::Generators::Base
   SCRIPT = "app/javascript/application.js"
   IMPORT = "import \"#{TURBO}\""
 
+  # A comment or a string of JavaScript. A regular expression that holds a
+  # quote or // is read as one of them; an import missed that way is written a
+  # second time, and the browser still loads Turbo once.
+  COMMENT_OR_STRING = %r{//[^\n]*|/\*.*?(?:\*/|\z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`}m
+  # The line `cybertrain new` writes.
+  COMMENTED = %r{\A//[ \t]*#{IMPORT};?\s*\z}
+
   def generate
     refuse self.class.usage unless args.empty?
 
@@ -29,8 +36,7 @@ class Cybertrain::Generators::HotwireGenerator < Cybertrain::Generators::Base
   private
 
   Importmap = Cybertrain::CLI::Importmap
-  Templates = Cybertrain::CLI::Templates
-  private_constant :Importmap, :Templates
+  private_constant :Importmap
 
   # As `cybertrain importmap pin @hotwired/turbo` does it; a pin the
   # application has stays, whatever its release.
@@ -43,55 +49,46 @@ class Cybertrain::Generators::HotwireGenerator < Cybertrain::Generators::Base
     end
   end
 
-  # Not Base#add_subsystem: that one takes `require "cybertrain"` (or
-  # "cybertrain/mysql") for a line that loads every subsystem, and the
-  # streams are not the framework's.
   def require_streams
-    line = "require \"#{STREAMS}\""
-    ["bin/#{Cybertrain::CLI::Build.app_name(root)}.rb", "bin/db.rb"].each do |path|
-      source = read(path)
-      next if source.nil?
-
-      lines = source.split("\n", -1)
-      if lines.any? { |one| Cybertrain::Gen::Dialect.required_spec(one.strip) == STREAMS }
-        puts "identical #{path} (#{line})"
-        next
-      end
-      at = Templates.commented_require(lines, STREAMS)
-      lines[at] = lines[at].delete_prefix("# ") unless at < 0
-      write(path, at < 0 ? Templates.insert_require(lines, line) : lines.join("\n"), line)
-    end
+    add_subsystem(STREAMS)
+    path = "bin/#{Cybertrain::CLI::Build.app_name(root)}.rb"
+    puts "#{path} not found: add require \"#{STREAMS}\" to the program" if read(path).nil?
   end
 
   def import_turbo
     source = read(SCRIPT)
     if source.nil?
       puts "#{SCRIPT} not found: add #{IMPORT} to the module your pages load"
-    elsif source.match?(%r{^(?!\s*(?://|\*)).*\b(?:import|from)\b.*["']#{TURBO}["']})
+    elsif code_of(source).match?(/\b(?:import|from)\s*\(?\s*["']#{TURBO}["']/)
       puts "identical #{SCRIPT} (#{IMPORT})"
     else
-      write(SCRIPT, with_import(source), IMPORT)
+      File.write(File.join(root, SCRIPT), with_import(source))
+      puts "insert #{SCRIPT} (#{IMPORT})"
     end
   end
 
-  # The commented line `cybertrain new` writes, uncommented; without one, the
-  # line before the first import, or at the top.
+  # The commented line uncommented; without one, the line before the first
+  # import, or at the top.
   def with_import(source)
-    uncommented = source.sub(%r{^//[ \t]*#{IMPORT}(?=;?[ \t]*$)}, IMPORT)
-    return uncommented unless uncommented == source
+    source.scan(COMMENT_OR_STRING) do |token|
+      at = $~.begin(0)
+      next unless token.match?(COMMENTED) && (at.zero? || source[at - 1] == "\n")
 
-    at = source.index(/^import\b/) || 0
+      return source[0, at] + token.sub(%r{\A//[ \t]*}, "") + source[(at + token.size)..]
+    end
+    at = code_of(source).index(/^import\b(?!\s*[(.])/) || 0
     "#{source[0, at]}#{IMPORT}\n#{source[at..]}"
+  end
+
+  # The script with its comments and its strings, but for the name of Turbo,
+  # blank: every other character is where it was.
+  def code_of(source)
+    source.gsub(COMMENT_OR_STRING) { |token| token[1..-2] == TURBO ? token : token.gsub(/[^\n]/, " ") }
   end
 
   # nil when there is no such file.
   def read(path)
     full = File.join(root, path)
     File.read(full, encoding: "UTF-8") if File.file?(full)
-  end
-
-  def write(path, text, added)
-    File.write(File.join(root, path), text)
-    puts "insert #{path} (#{added})"
   end
 end
