@@ -60,7 +60,7 @@ An application that only uses `turbo_frame_tag`, `format.turbo_stream` or
 script/test                       # every test, compiled: some minutes each
 script/test stream mysql/stream   # these ones
 script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
-script/generator-test             # what the generator writes, and that CyberTrain's CLI knows turbo_stream's actions; needs no Spinel
+script/generator-test             # what the generator writes, and that CyberTrain's lists of this package's names are right; needs no Spinel
 ```
 
 They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
