@@ -14,7 +14,9 @@ permissions:
 
 env:
   # The Spinel release CyberTrain pins.
-  SPINEL_TAG: "2026.12.23.20499"
+  SPINEL_TAG: "2026.12.26.20500"
+  # CyberTrain's branch that takes the streams out, until it is merged; then main.
+  FRAMEWORK_REF: claude/project-thread-lwg2vh
   CYBERTRAIN_ROOT: CyberTrain
 
 jobs:
@@ -28,6 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
           path: CyberTrain
           persist-credentials: false
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
@@ -47,6 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
           path: CyberTrain
           persist-credentials: false
       - name: Install the headers the tests compile against
@@ -88,6 +92,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
           path: CyberTrain
           persist-credentials: false
       - name: Set the server up as CyberTrain's script/mysql-dev starts it

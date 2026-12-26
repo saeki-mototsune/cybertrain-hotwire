@@ -17,9 +17,11 @@ class Cybertrain::Generators::HotwireGenerator < Cybertrain::Generators::Base
   SCRIPT = "app/javascript/application.js"
   IMPORT = "import \"#{TURBO}\""
 
-  # A comment or a string of JavaScript. A regular expression that holds a
-  # quote or // is read as one of them; an import missed that way is written a
-  # second time, and the browser still loads Turbo once.
+  # A comment or a string of JavaScript. Regular expressions are not
+  # recognised: one that holds a quote, a backtick, // or /* is read as the
+  # start of one of these. An import hidden that way is written a second time,
+  # which is harmless; in a file with such a regular expression and template
+  # literals the new line can land in a literal, so look at the diff.
   COMMENT_OR_STRING = %r{//[^\n]*|/\*.*?(?:\*/|\z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`}m
   # The line `cybertrain new` writes.
   COMMENTED = %r{\A//[ \t]*#{IMPORT};?\s*\z}
