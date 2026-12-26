@@ -22,7 +22,7 @@ already as it is:
 | `config/importmap.rb` | the pin of `@hotwired/turbo`, as `cybertrain importmap pin` writes it (it asks jsDelivr for the latest release) |
 | `app/javascript/application.js` | `import "@hotwired/turbo"` |
 
-The require line is needed under `require "cybertrain"` and
+The require line is needed beside `require "cybertrain"` and
 `require "cybertrain/mysql"` too: they load the framework's own subsystems,
 not this one.
 
@@ -49,7 +49,7 @@ and the `stream_*` settings.
 | `require` | |
 | --- | --- |
 | `cybertrain/streams` | `Cybertrain::Stream` and its broadcasts, the endpoint, `turbo_stream_from`, `turbo_stream`, `signed_stream_name`, `stream_source_path` |
-| `cybertrain/test_help/streams` | `assert_broadcasts`, `assert_no_broadcasts`, `assert_turbo_stream` (the application's test program requires it by itself) |
+| `cybertrain/test_help/streams` | `assert_broadcasts`, `assert_no_broadcasts`, `assert_turbo_stream` (`gen/tests.rb` requires it when `bin/NAME.rb` has the line above) |
 
 An application that only uses `turbo_frame_tag`, `format.turbo_stream` or
 `dom_id` needs no package: they are the framework's.
@@ -60,7 +60,7 @@ An application that only uses `turbo_frame_tag`, `format.turbo_stream` or
 script/test                       # every test, compiled: some minutes each
 script/test stream mysql/stream   # these ones
 script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
-script/generator-test             # what the generator writes; needs only Ruby
+script/generator-test             # what the generator writes, and that CyberTrain's CLI knows turbo_stream's actions; needs no Spinel
 ```
 
 They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
@@ -74,7 +74,7 @@ and says so, without one:
 
 ```sh
 export "$(../CyberTrain/script/mysql-dev)"
-script/test mysql/stream mysql/stream_multi mysql/streams_entry
+script/test test/mysql/*.rb
 ```
 
 ## License

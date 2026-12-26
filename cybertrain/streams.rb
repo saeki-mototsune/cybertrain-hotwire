@@ -1,6 +1,7 @@
-# cybertrain/streams: Turbo Streams, an optional subsystem (require
-# "cybertrain/streams" in bin/NAME.rb, or require "cybertrain";
-# docs/design.md D85):
+# cybertrain/streams: Turbo Streams, an optional subsystem (docs/design.md
+# D85, in CyberTrain's repository). An application requires it in
+# bin/NAME.rb and bin/db.rb, beside its require of "cybertrain",
+# "cybertrain/mysql" or "cybertrain/core": none of them loads it.
 #
 #   Stream, its broadcasts and its message table   cybertrain/stream.rb
 #   the endpoint (SSE and WebSocket), its poller   cybertrain/stream/*.rb
@@ -16,8 +17,7 @@
 # helpers, all through StreamsFeature, which this file registers at its
 # end (cybertrain/feature.rb). It loads the controller and the template
 # helpers it reopens, not the whole core (bin/NAME.rb requires
-# cybertrain/core). Requiring it twice, or after require "cybertrain", is a
-# no-op.
+# cybertrain/core). Requiring it twice is a no-op.
 require "cybertrain/config"
 require "cybertrain/feature"
 require "cybertrain/middleware"
