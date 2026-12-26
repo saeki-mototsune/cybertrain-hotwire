@@ -1,6 +1,7 @@
 #!/bin/sh
-# The generator's tests, under Ruby alone: what `cybertrain generate hotwire`
-# writes, edits, leaves alone and refuses.
+# The tests that run under Ruby alone, test/generator/*.rb: what `cybertrain
+# generate hotwire` writes, edits, leaves alone and refuses, and that
+# CyberTrain's CLI knows the actions `turbo_stream` has here.
 #
 #   script/generator-test
 #
@@ -14,4 +15,13 @@ if [ ! -f "$framework/script/spinel_http_path.rb" ]; then
 fi
 framework=$(cd "$framework" && pwd)
 http=$(ruby "$framework/script/spinel_http_path.rb")
-exec ruby -E UTF-8 -I "$framework" -I "$http" "$root/test/generator/hotwire_generator.rb"
+telemetry=$(ruby "$framework/script/spin_package_path.rb" spinel-telemetry)
+# The framework's CRuby preview, which one of them loads, writes under tmp/.
+mkdir -p "$root/build/generator-test"
+cd "$root/build/generator-test"
+status=0
+for file in "$root"/test/generator/*.rb; do
+  echo "== ${file##*/}"
+  ruby -E UTF-8 -I "$root" -I "$framework" -I "$http" -I "$telemetry" "$file" || status=1
+done
+exit "$status"

@@ -1,0 +1,8 @@
+ok   the streams come between the feeds and the cache under require "cybertrain"
+ok   the whole stack: inside RequestLogger, outside HealthCheck
+ok   without the health check, and without the request log, the static files and the CSRF check
+ok   in production, inside ErrorPages
+ok   inside the host check and the HTTPS redirect
+ok   booting and serving a request in-process starts no poller
+ok   inside the policy header
+7 tests, 12 assertions, 0 failures

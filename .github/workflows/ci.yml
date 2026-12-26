@@ -33,6 +33,8 @@ jobs:
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
           ruby-version: "3.3"
+      - name: Install the headers the framework compiles against
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
       - run: script/generator-test
 
   tests:
@@ -104,4 +106,4 @@ jobs:
           repository: saeki-mototsune/spinel
           tag: ${{ env.SPINEL_TAG }}
           cache-name: fork
-      - run: script/test mysql/stream mysql/stream_multi mysql/streams_entry
+      - run: script/test test/mysql/*.rb

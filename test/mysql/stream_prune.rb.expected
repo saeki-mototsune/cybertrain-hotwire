@@ -1,0 +1,2 @@
+ok   Stream.prune does not wait for a broadcast in an open transaction
+1 tests, 5 assertions, 0 failures
