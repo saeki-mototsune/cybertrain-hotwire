@@ -13,8 +13,7 @@ permissions:
   contents: read
 
 env:
-  # CyberTrain's branch that takes the streams out, until it is merged; then main.
-  FRAMEWORK_REF: claude/project-thread-lwg2vh
+  FRAMEWORK_REF: main
   # Not CyberTrain: on macOS's disk that is this repository's own cybertrain/.
   CYBERTRAIN_ROOT: framework
 
