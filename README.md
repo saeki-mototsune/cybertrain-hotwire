@@ -1,1 +1,82 @@
 # cybertrain-hotwire
+
+Turbo Streams for [CyberTrain](https://github.com/saeki-mototsune/CyberTrain)
+applications: broadcasts to the pages that are open, over SSE or WebSocket,
+and the `<turbo-stream>` elements of [Turbo](https://turbo.hotwired.dev). It
+is a spin package, compiled into the application that depends on it.
+
+```sh
+cybertrain spin add cybertrain-hotwire --git https://github.com/saeki-mototsune/cybertrain-hotwire --ref v0.1.0
+cybertrain generate hotwire
+```
+
+It needs CyberTrain 0.7.0 or newer. Older releases hold these files
+themselves and need no package.
+
+`cybertrain generate hotwire` makes these edits, and leaves what is there
+already as it is:
+
+| File | |
+| --- | --- |
+| `bin/NAME.rb`, `bin/db.rb` | `require "cybertrain/streams"` |
+| `config/importmap.rb` | the pin of `@hotwired/turbo`, as `cybertrain importmap pin` writes it (it asks jsDelivr for the latest release) |
+| `app/javascript/application.js` | `import "@hotwired/turbo"` |
+
+The require line is needed beside `require "cybertrain"` and
+`require "cybertrain/mysql"` too: they load the framework's own subsystems,
+not this one.
+
+## Using it
+
+A page subscribes, and an action broadcasts to it:
+
+```erb
+<%= turbo_stream_from @article %>
+<div id="comments"><%= render @article.comments %></div>
+```
+
+```ruby
+Cybertrain::Stream.broadcast_append_to(@article, target: "comments",
+                                       partial: "comments/comment", locals: { comment: @comment })
+```
+
+An action answers a form Turbo submitted with
+`render turbo_stream: turbo_stream.replace(@comment, partial: "comments/comment", locals: { comment: @comment })`.
+CyberTrain's [realtime guide](https://github.com/saeki-mototsune/CyberTrain/blob/main/docs/guide/realtime.md)
+has the rest: the other broadcasts, templates, WebSocket, signed stream names
+and the `stream_*` settings.
+
+| `require` | |
+| --- | --- |
+| `cybertrain/streams` | `Cybertrain::Stream` and its broadcasts, the endpoint, `turbo_stream_from`, `turbo_stream`, `signed_stream_name`, `stream_source_path` |
+| `cybertrain/test_help/streams` | `assert_broadcasts`, `assert_no_broadcasts`, `assert_turbo_stream` (`gen/tests.rb` requires it when `bin/NAME.rb` has the line above) |
+
+An application that only uses `turbo_frame_tag`, `format.turbo_stream` or
+`dom_id` needs no package: they are the framework's.
+
+## Development
+
+```sh
+script/test                       # every test, compiled: some minutes each
+script/test stream mysql/stream   # these ones
+script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
+script/generator-test             # what the generator writes, and that CyberTrain's lists of this package's names are right; needs no Spinel
+```
+
+They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
+and `script/test` needs the Spinel release that checkout pins on `PATH`.
+`spin test` does not run here: the tests need the framework, which this
+package does not depend on, so `script/test` runs them in a package that
+depends on both.
+
+The tests in `test/mysql` need a MySQL server; `script/test` leaves them out,
+and says so, without one:
+
+```sh
+export "$(../CyberTrain/script/mysql-dev)"
+script/test test/mysql/*.rb
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

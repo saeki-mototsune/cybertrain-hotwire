@@ -1,0 +1,117 @@
+#!/bin/sh
+# The streams' tests, test/*.rb and test/mysql/*.rb: each is a program whose
+# output is compared with its snapshot, NAME.rb.expected.
+#
+#   script/test                          every test, compiled (spin test)
+#   script/test stream mysql/stream      these ones
+#   script/test --cruby [NAME...]        the same under Ruby, on CyberTrain's
+#                                        CRuby preview: seconds, but no proof
+#                                        that they compile
+#
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set. The
+# tests run in build/workspace, a package made new each time that depends on
+# this one and on the checkout, as an application does. This package comes
+# first in it, so it is what is tested even with a CyberTrain that still
+# holds these files (before 0.7.0).
+#
+# test/mysql/*.rb need the server CYBERTRAIN_TEST_MYSQL_URL names
+# (CyberTrain's script/mysql-dev starts one, script/test-mysql has the rules
+# for the URL: they drop tables). Without it a run of every test leaves them
+# out and says so. A program among them that links SQLite fails.
+set -eu
+
+usage() {
+  echo "usage: script/test [--cruby] [NAME...]" >&2
+  exit 2
+}
+
+cruby=false
+if [ "${1:-}" = --cruby ]; then
+  cruby=true
+  shift
+fi
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+framework=${CYBERTRAIN_ROOT:-$root/../CyberTrain}
+if [ ! -f "$framework/script/test-mysql" ]; then
+  echo "test: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
+  exit 2
+fi
+framework=$(cd "$framework" && pwd)
+
+cd "$root"
+tests=""
+mysql=""
+left_out=""
+if [ "$#" -eq 0 ]; then
+  tests=$(ls test/*.rb)
+  if [ -n "${CYBERTRAIN_TEST_MYSQL_URL:-}" ]; then
+    mysql=$(ls test/mysql/*.rb)
+  else
+    left_out=$(ls test/mysql/*.rb)
+  fi
+fi
+for name in "$@"; do
+  name=${name#test/}
+  file="test/${name%.rb}.rb"
+  if [ ! -f "$file.expected" ]; then
+    echo "test: no test $name" >&2
+    usage
+  fi
+  case "$file" in
+    test/mysql/*) mysql="$mysql $file" ;;
+    *) tests="$tests $file" ;;
+  esac
+done
+
+work="$root/build/workspace"
+rm -rf "$work"
+mkdir -p "$work/script"
+cp -Rp test "$work/test"
+cp -p "$framework/script/test-mysql" "$work/script/test-mysql"
+cat > "$work/spin.toml" <<TOML
+[package]
+name = "cybertrain-hotwire-tests"
+version = "0.0.0"
+
+[dependencies]
+cybertrain-hotwire = { path = "$root" }
+cybertrain = { path = "$framework" }
+TOML
+cd "$work"
+
+status=0
+if [ "$cruby" = true ]; then
+  # As CyberTrain's script/preview-parity runs its own tests. RUBYOPT, so
+  # that a test which starts itself again (mysql/stream_multi) passes it on;
+  # it takes no path with a space.
+  [ -z "$mysql" ] || script/test-mysql --check
+  http=$(ruby "$framework/script/spinel_http_path.rb")
+  driver=$(ruby "$framework/script/spinel_mysql_path.rb")
+  telemetry=$(ruby "$framework/script/spin_package_path.rb" spinel-telemetry)
+  export RUBYOPT="-E UTF-8 -I$root -I$framework -I$http -I$driver -I$telemetry -rcybertrain/preview"
+  passed=0
+  total=0
+  for file in $tests $mysql; do
+    total=$((total + 1))
+    if ruby "$file" > out 2>&1 && cmp -s out "$file.expected"; then
+      echo "ok   ${file#test/}"
+      passed=$((passed + 1))
+    else
+      echo "FAIL ${file#test/}"
+      diff "$file.expected" out || true
+      status=1
+    fi
+  done
+  echo "$passed/$total passed"
+else
+  # The commits CyberTrain is tested with: spin lock keeps what is pinned.
+  cp "$framework/spin.lock" spin.lock
+  spin lock > lock.log 2>&1 || { cat lock.log >&2; exit 1; }
+  # shellcheck disable=SC2086 # file names, without spaces
+  [ -z "$tests" ] || spin test $tests || status=1
+  # shellcheck disable=SC2086
+  [ -z "$mysql" ] || script/test-mysql $mysql || status=1
+fi
+[ -z "$left_out" ] || echo "not run, CYBERTRAIN_TEST_MYSQL_URL is not set:" $left_out
+exit "$status"

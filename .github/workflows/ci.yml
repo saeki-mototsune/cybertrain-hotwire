@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # CyberTrain changes without this repository: its main is tried weekly.
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # CyberTrain's branch that takes the streams out, until it is merged; then main.
+  FRAMEWORK_REF: claude/project-thread-lwg2vh
+  # Not CyberTrain: on macOS's disk that is this repository's own cybertrain/.
+  CYBERTRAIN_ROOT: framework
+
+jobs:
+  # What runs under Ruby alone: the generator's tests, and the streams' on
+  # CyberTrain's CRuby preview, which `cybertrain server` and `cybertrain test`
+  # use.
+  cruby:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - name: Install the headers the framework compiles against
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
+      - run: script/generator-test
+      # test/mysql/*.rb are the job mysql-tests'.
+      - run: script/test --cruby
+
+  tests:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - name: Install the headers the tests compile against
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
+      - uses: ./.github/actions/setup-spinel
+        with:
+          cybertrain: framework
+      # test/mysql/*.rb are the job mysql-tests'.
+      - run: script/test
+
+  # The two programs of the server's sockets, whose behaviour has differed
+  # between the systems (CyberTrain's script/ci-changes, the `macos` rule).
+  # Not on pull requests, as in CyberTrain, where few of them start macOS.
+  macos-tests:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - uses: ./.github/actions/setup-spinel
+        with:
+          cybertrain: framework
+      - run: script/test stream_endpoint websocket_server
+
+  mysql-tests:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    services:
+      # The image CyberTrain's script/mysql-dev pins.
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_ROOT_PASSWORD: cybertrain
+          MYSQL_DATABASE: cybertrain_test
+        ports:
+          - 33306:3306
+        # Over TCP, not the socket: the image's first-start initialisation
+        # runs a temporary server without networking, which must not count
+        # as healthy.
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pcybertrain --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 40
+    env:
+      CYBERTRAIN_TEST_MYSQL_URL: "mysql://root:cybertrain@127.0.0.1:33306/cybertrain_test?ssl_mode=disabled"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - name: Set the server up as CyberTrain's script/mysql-dev starts it
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot -pcybertrain -e \
+            "SET PERSIST time_zone = '+09:00'; SET PERSIST character_set_server = 'utf8mb4';
+             SET PERSIST collation_server = 'utf8mb4_0900_bin';
+             ALTER DATABASE cybertrain_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
+             ALTER USER 'root'@'%' IDENTIFIED WITH mysql_native_password BY 'cybertrain';"
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - name: Install the headers the tests compile against
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libssl-dev
+      - run: script/test --cruby test/mysql/*.rb
+      - uses: ./.github/actions/setup-spinel
+        with:
+          cybertrain: framework
+      - run: script/test test/mysql/*.rb

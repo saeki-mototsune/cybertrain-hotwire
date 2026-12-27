@@ -1,0 +1,2 @@
+ok   a stream read does not hang under freeze_time
+1 tests, 2 assertions, 0 failures

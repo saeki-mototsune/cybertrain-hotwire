@@ -1,0 +1,10 @@
+test/floor_test.rb
+  ok   StreamsBundleFloorTest: a broadcast in a block
+  ok   StreamsBundleFloorTest: the next test's own
+test/article_streams_test.rb
+  ok   ArticleStreamsTest: a new article is broadcast
+  ok   ArticleStreamsTest: a new article answers with a Turbo Stream
+
+4 tests, 12 assertions, 0 failures
+ok   four bundled tests in a row: each counts its own broadcasts
+1 tests, 13 assertions, 0 failures

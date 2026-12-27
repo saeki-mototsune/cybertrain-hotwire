@@ -1,0 +1,27 @@
+#!/bin/sh
+# The tests that run under Ruby alone, test/generator/*.rb: what `cybertrain
+# generate hotwire` writes, edits, leaves alone and refuses, and that the
+# lists CyberTrain has of this package's names and files are right.
+#
+#   script/generator-test
+#
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+framework=${CYBERTRAIN_ROOT:-$root/../CyberTrain}
+if [ ! -f "$framework/script/spinel_http_path.rb" ]; then
+  echo "generator-test: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
+  exit 2
+fi
+framework=$(cd "$framework" && pwd)
+http=$(ruby "$framework/script/spinel_http_path.rb")
+telemetry=$(ruby "$framework/script/spin_package_path.rb" spinel-telemetry)
+# The framework's CRuby preview, which some of them load, writes under tmp/.
+mkdir -p "$root/build/generator-test"
+cd "$root/build/generator-test"
+status=0
+for file in "$root"/test/generator/*.rb; do
+  echo "== ${file##*/}"
+  ruby -E UTF-8 -I "$root" -I "$framework" -I "$http" -I "$telemetry" "$file" || status=1
+done
+exit "$status"
