@@ -18,6 +18,7 @@ require "cybertrain/test_help/streams"
 ROOT = File.expand_path("../..", __dir__)
 CLI = Cybertrain::CLI
 Migration = CLI::PackageMigration
+MOVE = Migration::MOVES.find { |one| one[0] == "streams" }
 
 # The `HOTWIRE_...` list of CyberTrain's script/check-reserved-names, which
 # runs its checks when it is loaded.
@@ -74,15 +75,15 @@ end
 
 test "cybertrain update looks for the assertions and the constants" do
   # Stream.broadcast is there for an application's own `Stream`, included.
-  assert_equal (ASSERTIONS + CONSTANTS + ["Stream.broadcast"]).sort, Migration::WORDS.sort
+  assert_equal (ASSERTIONS + CONSTANTS + ["Stream.broadcast"]).sort, MOVE[4].split.sort
   assert Cybertrain::Stream.respond_to?(:broadcast)
 end
 
 test "cybertrain update knows the package's files" do
   files = Dir.glob("cybertrain/**/*.rb", base: ROOT).map { |path| path.delete_suffix(".rb") }
   files.reject! { |path| path.start_with?("cybertrain/generators/") }
-  assert_equal [], files.reject { |path| Migration.package_file?(path) }
-  assert_equal [], Migration::FILES - files
+  assert_equal [], files.reject { |path| Migration.package_file?(MOVE, path) }
+  assert_equal [], MOVE[3].split - files
 end
 
 Cybertrain::Test.run!
