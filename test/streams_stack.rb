@@ -39,7 +39,7 @@ def stack_of(config)
 end
 
 test "the streams come between the feeds and the cache under require \"cybertrain\"" do
-  assert_equal "jobs,feeds,streams,cache,rate_limit,agent", Cybertrain::Features.feature_names.join(",")
+  assert_equal "jobs,feeds,streams,cache,rate_limit", Cybertrain::Features.feature_names.join(",")
 end
 
 test "the whole stack: inside RequestLogger, outside HealthCheck" do
