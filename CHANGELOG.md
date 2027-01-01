@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2027-01-01)
 
 What a Rails application writes with turbo-rails 2.0.23 gives the same HTML
 here.
