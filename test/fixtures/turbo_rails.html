@@ -1,0 +1,33 @@
+<turbo-stream method="morph" action="replace" target="meta_article_3"><template><p>T &amp; U</p></template></turbo-stream>
+<turbo-stream method="morph" action="replace" target="article_3"><template>x</template></turbo-stream>
+<turbo-stream method="morph" action="before" target="list"><template><p>T &amp; U</p></template></turbo-stream>
+<turbo-stream action="append" target="list"><template><li>T &amp; U0</li><li>Four1</li></template></turbo-stream>
+<turbo-stream action="append" target="list"><template><li>T &amp; U0</li><hr><li>Four1</li></template></turbo-stream>
+<turbo-stream action="append" target="list"><template></template></turbo-stream>
+<turbo-stream action="append" target="list"><template><p>T &amp; U</p></template></turbo-stream>
+<turbo-stream action="append" target="list"><template><b>x</b></template></turbo-stream>
+<turbo-stream action="replace" target="article_3"><template><p>T &amp; U</p></template></turbo-stream>
+<turbo-stream action="update" target="x"><template></template></turbo-stream>
+<turbo-stream action="update" target="x"><template></template></turbo-stream>
+<turbo-stream action="update" target="article_3"><template></template></turbo-stream>
+<turbo-stream action="replace" target="x"><template><h1>N</h1></template></turbo-stream>
+<turbo-stream action="update" targets=".count"><template>5</template></turbo-stream>
+<turbo-stream method="morph" action="update" targets=".count &gt; b"><template>5</template></turbo-stream>
+<turbo-stream action="remove" targets="#article_3"></turbo-stream>
+<turbo-stream action="remove" targets="#x_article_3"></turbo-stream>
+<turbo-stream action="remove" target="container_article_3"></turbo-stream>
+<turbo-stream action="remove" target="a b"></turbo-stream>
+<turbo-stream action="refresh"></turbo-stream>
+<turbo-stream request-id="abc" action="refresh"></turbo-stream>
+<turbo-stream incomplete="true" off="false" action="append" target="article_3"><template><i></template></turbo-stream>
+<turbo-stream data-a-b="1" action="highlight" targets=".a"><template></template></turbo-stream>
+<turbo-stream action="remove" target="x"></turbo-stream>
+<turbo-stream action="reload"><template></template></turbo-stream>
+<turbo-stream action="refresh"></turbo-stream>
+<meta name="turbo-refresh-method" content="replace"><meta name="turbo-refresh-method" content="morph"><meta name="turbo-refresh-scroll" content="reset">
+<meta name="turbo-cache-control" content="no-cache"><meta name="turbo-cache-control" content="no-preview"><meta name="turbo-visit-control" content="reload">
+<meta name="turbo-refresh-method" content="morph"><meta name="turbo-refresh-scroll" content="preserve">
+<meta name="turbo-refresh-method" content="replace"><meta name="turbo-refresh-scroll" content="reset"><meta name="turbo-cache-control" content="no-cache">
+<meta name="turbo-cache-control" content="no-preview"><meta name="turbo-visit-control" content="reload">
+<turbo-stream action="update" target="x"><template><b>T &amp; U</b></template></turbo-stream>
+<turbo-stream action="append" targets=".list"><template><p>Four</p></template></turbo-stream>

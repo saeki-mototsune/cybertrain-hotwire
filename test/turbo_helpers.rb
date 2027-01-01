@@ -90,14 +90,15 @@ test "turbo_stream.replace with partial and locals, append with html:, remove(ta
   assert_equal "<turbo-stream action=\"remove\" target=\"a&lt;b\"></turbo-stream>", render_inline("<%= turbo_stream.remove \"a<b\" %>")
 end
 
-test "turbo_stream refuses a missing or doubled content, and unknown actions" do
-  assert_equal "articles/inline:1: turbo_stream.replace needs exactly one of a block, partial:, html:",
-               render_error("<%= turbo_stream.replace \"x\" %>")
-  assert_equal "articles/inline:1: turbo_stream.replace needs exactly one of a block, partial:, html:",
+test "turbo_stream refuses a doubled content, and unknown actions and options" do
+  doubled = "takes one of a content, a block, partial:, template:, html:"
+  assert_equal "articles/inline:1: turbo_stream.replace #{doubled}",
                render_error("<%= turbo_stream.replace \"x\", html: \"a\", partial: \"article\" %>")
-  assert_equal "articles/inline:1: turbo_stream.append needs exactly one of a block, partial:, html:",
+  assert_equal "articles/inline:1: turbo_stream.append #{doubled}",
                render_error("<%= turbo_stream.append \"x\", html: \"a\" do %>b<% end %>")
-  assert_equal "articles/inline:1: unknown keyword 'htm' for 'turbo_stream.update' (known: partial, locals, html)",
+  assert_equal "articles/inline:1: turbo_stream.append_all #{doubled}",
+               render_error("<%= turbo_stream.append_all \"x\", \"a\", partial: \"article\" %>")
+  assert_equal "articles/inline:1: unknown keyword 'htm' for 'turbo_stream.update' (known: partial, locals, collection, as, spacer_template, template, html, method)",
                render_error("<%= turbo_stream.update \"x\", htm: \"a\" %>")
   assert_equal "articles/inline:1: 'turbo_stream.remove' takes no keyword arguments (given html)",
                render_error("<%= turbo_stream.remove \"x\", html: \"a\" %>")
@@ -105,14 +106,35 @@ test "turbo_stream refuses a missing or doubled content, and unknown actions" do
                render_error("<%= turbo_stream.remove %>")
   assert_equal "articles/inline:1: undefined method 'morph' for turbo_stream", render_error("<%= turbo_stream.morph \"x\" %>")
   assert_equal "", render_inline("<%= turbo_stream %>")
-  # html: nil is not given, as in the controller's builder; locals: go
-  # with partial: only.
-  assert_equal "articles/inline:1: turbo_stream.update needs exactly one of a block, partial:, html:",
-               render_error("<%= turbo_stream.update \"x\", html: nil %>")
+  # html: nil beside a block is not given.
   assert_equal "<turbo-stream action=\"update\" target=\"x\"><template>b</template></turbo-stream>",
                render_inline("<%= turbo_stream.update \"x\", html: nil do %>b<% end %>")
-  assert_equal "articles/inline:1: turbo_stream.update locals: go with partial:, not html: or a block",
+  assert_equal "articles/inline:1: turbo_stream.update locals: goes with partial:",
                render_error("<%= turbo_stream.update \"x\", html: \"a\", locals: { a: 1 } %>")
+  assert_equal "articles/inline:1: turbo_stream.update collection: goes with partial:",
+               render_error("<%= turbo_stream.update \"x\", collection: [] %>")
+  assert_equal "articles/inline:1: turbo_stream.append takes a record or text as its content (a list: partial: with collection:)",
+               render_error("<%= turbo_stream.append \"x\", [article] %>")
+end
+
+test "a second argument that is text is escaped, unlike in turbo-rails" do
+  assert_equal "<turbo-stream action=\"append\" target=\"x\"><template>&lt;b&gt;</template></turbo-stream>",
+               render_inline("<%= turbo_stream.append \"x\", \"<b>\" %>")
+  assert_equal "<turbo-stream action=\"a&quot;b\"><template>&lt;b&gt;</template></turbo-stream>",
+               render_inline("<%= turbo_stream_action_tag \"a\\\"b\", template: \"<b>\" %>")
+end
+
+test "a partial's name may start with a slash; a missing view is named" do
+  assert_equal "<turbo-stream action=\"update\" target=\"x\"><template><p>T &amp; U</p></template></turbo-stream>",
+               render_inline("<%= turbo_stream.update \"x\", partial: \"/articles/article\", locals: { article: article } %>")
+  assert_includes render_error("<%= turbo_stream.update \"x\", template: \"none\" %>"), "articles/none.html.erb"
+end
+
+test "the page settings refuse what Turbo does not know" do
+  assert_equal "articles/inline:1: turbo_refreshes_with method: must be :replace or :morph, got \"merge\"",
+               render_error("<% turbo_refreshes_with method: :merge %>")
+  assert_equal "articles/inline:1: turbo_refreshes_with scroll: must be :reset or :preserve, got \"keep\"",
+               render_error("<%= turbo_refresh_scroll_tag :keep %>")
 end
 
 class TurboHelpersArticlesController < Cybertrain::Controller
@@ -138,12 +160,27 @@ class TurboHelpersArticlesController < Cybertrain::Controller
     render turbo_stream: turbo_stream.prepend("list", partial: "article", locals: {})
   end
 
-  def neither
-    render turbo_stream: turbo_stream.before("list")
+  def many
+    one = TurboHelpersArticle.new(3, "T & U")
+    two = TurboHelpersArticle.new(4, "Four")
+    render turbo_stream: [
+      turbo_stream.append("list", partial: "articles/row", collection: [one, two], as: :item, spacer_template: "articles/line"),
+      turbo_stream.replace([one, :meta], "<b>", method: :morph),
+      turbo_stream.prepend("list", two),
+      turbo_stream.replace_all(one),
+      turbo_stream.update("note", template: "note", locals: { title: "N" }),
+      turbo_stream.before("list"),
+      turbo_stream.after(one, html: nil),
+      turbo_stream.update_all(".count", 5),
+      turbo_stream.remove([one, :meta]),
+      turbo_stream.remove_all(".gone"),
+      turbo_stream.refresh,
+      turbo_stream.refresh(request_id: nil)
+    ]
   end
 
-  def nil_html
-    render turbo_stream: turbo_stream.after("list", html: nil)
+  def doubled
+    render turbo_stream: turbo_stream.before("list", "x", html: "y")
   end
 
   def html_locals
@@ -160,7 +197,7 @@ def build_app
   router.add("GET", "/articles/one", "") { |ctx| TurboHelpersArticlesController.new(ctx).process(:one) { |c| c.one } }
   router.add("GET", "/articles/plain", "") { |ctx| TurboHelpersArticlesController.new(ctx).process(:plain) { |c| c.plain } }
   router.add("GET", "/articles/bad_locals", "") { |ctx| TurboHelpersArticlesController.new(ctx).process(:bad_locals) { |c| c.bad_locals } }
-  router.add("GET", "/articles/neither", "") { |ctx| TurboHelpersArticlesController.new(ctx).process(:neither) { |c| c.neither } }
+  router.add("GET", "/articles/many", "") { |ctx| TurboHelpersArticlesController.new(ctx).process(:many) { |c| c.many } }
   router.add("GET", "/articles/:id", "") { |ctx| TurboHelpersArticlesController.new(ctx).process(:show) { |c| c.show } }
   Cybertrain::App.new(router, public_root: "test/no_such_public_dir", logging: false)
 end
@@ -178,6 +215,23 @@ test "render turbo_stream: [..] in a controller sets the content type" do
   assert_equal 201, one.status
   assert_equal "text/vnd.turbo-stream.html; charset=utf-8", one.header("content-type")
   assert_equal "<turbo-stream action=\"append\" target=\"list\"><template><p>Four</p></template></turbo-stream>", one.body
+end
+
+test "a controller's builder takes what a template's does" do
+  res = client.get("/articles/many", { "X-Turbo-Request-Id" => "r-1" })
+  assert_equal 200, res.status
+  assert_equal "<turbo-stream action=\"append\" target=\"list\"><template><li>T &amp; U0</li><hr><li>Four1</li></template></turbo-stream>" \
+               "<turbo-stream method=\"morph\" action=\"replace\" target=\"meta_article_3\"><template>&lt;b&gt;</template></turbo-stream>" \
+               "<turbo-stream action=\"prepend\" target=\"list\"><template><p>Four</p></template></turbo-stream>" \
+               "<turbo-stream action=\"replace\" targets=\"#article_3\"><template><p>T &amp; U</p></template></turbo-stream>" \
+               "<turbo-stream action=\"update\" target=\"note\"><template><h1>N</h1></template></turbo-stream>" \
+               "<turbo-stream action=\"before\" target=\"list\"><template></template></turbo-stream>" \
+               "<turbo-stream action=\"after\" target=\"article_3\"><template></template></turbo-stream>" \
+               "<turbo-stream action=\"update\" targets=\".count\"><template>5</template></turbo-stream>" \
+               "<turbo-stream action=\"remove\" target=\"meta_article_3\"></turbo-stream>" \
+               "<turbo-stream action=\"remove\" targets=\".gone\"></turbo-stream>" \
+               "<turbo-stream request-id=\"r-1\" action=\"refresh\"></turbo-stream>" \
+               "<turbo-stream action=\"refresh\"></turbo-stream>", res.body
 end
 
 def controller
@@ -202,25 +256,18 @@ test "render turbo_stream: refuses a plain String; the controller builder checks
   assert_equal "missing local 'article' for articles/_article.html.erb", msg
   msg = ""
   begin
-    controller.neither
+    controller.doubled
   rescue ArgumentError => e
     msg = e.message
   end
-  assert_equal "turbo_stream.before needs exactly one of partial:, html:", msg
-  msg = ""
-  begin
-    controller.nil_html
-  rescue ArgumentError => e
-    msg = e.message
-  end
-  assert_equal "turbo_stream.after needs exactly one of partial:, html:", msg
+  assert_equal "turbo_stream.before takes one of a content, partial:, template:, html:", msg
   msg = ""
   begin
     controller.html_locals
   rescue ArgumentError => e
     msg = e.message
   end
-  assert_equal "turbo_stream.after locals: go with partial:, not html:", msg
+  assert_equal "turbo_stream.after locals: goes with partial:", msg
 end
 
 test "a turbo_stream response carries the headers every response does" do

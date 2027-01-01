@@ -30,4 +30,4 @@ ok   last_id is the newest id of the named streams alone
 ok   broadcast_replace_to writes the Turbo Stream HTML
 ok   broadcast_replace_to with partial: keeps the partial's markup and escapes its locals
 ok   the other broadcast shortcuts
-32 tests, 150 assertions, 0 failures
+32 tests, 154 assertions, 0 failures
