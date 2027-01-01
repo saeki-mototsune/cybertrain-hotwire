@@ -147,6 +147,11 @@ test "name_for gives table:id for a record and passes a String through" do
   assert_equal "blog_posts:12", Stream.name_for(post)
   assert_equal "alerts", Stream.name_for("alerts")
   assert_raises("ArgumentError") { Stream.name_for(BlogPost.new) }
+  # A list is one stream.
+  assert_equal "blog_posts:12:comments", Stream.name_for([post, :comments])
+  assert_equal "blog_posts:12", Stream.name_for([post])
+  assert_raises("ArgumentError") { Stream.name_for([nil, :comments]) }
+  assert_raises("ArgumentError") { Stream.name_for([BlogPost.new, :comments]) }
 end
 
 test "replay filters by stream in SQL and reads one chunk at a time" do

@@ -264,8 +264,10 @@ module Cybertrain
     end
 
     # The stream name of a record, `"articles:12"` (its table and id); a
-    # String is returned as it is.
-    # @param record_or_string [Model, String]
+    # String or a Symbol is the name itself. A list is one stream, named by
+    # all it holds, as in turbo-rails: `[article, :comments]` is
+    # `"articles:12:comments"`.
+    # @param record_or_string [Model, String, Symbol, Array]
     # @return [String]
     # @raise [ArgumentError] for a record that is not saved (it has no id)
     # @api public
@@ -277,6 +279,17 @@ module Cybertrain
         table = record_or_string.class.table_name
         id = record_or_string.id.to_s
         "#{table}:#{id}"
+      when Array
+        parts = Array.new(0) { "" }
+        record_or_string.each do |item|
+          part = Stream.name_for(item)
+          # A nil here (`[current_user, :notices]` signed out) would name a
+          # stream every such page shares.
+          raise ArgumentError, "Stream.name_for: nil or \"\" in the list of a stream's name" if part.empty?
+
+          parts << part
+        end
+        parts.join(":")
       else
         record_or_string.to_s
       end
@@ -723,48 +736,50 @@ module Cybertrain
     # or `partial:` with `locals:` through {Views.render_partial}; or
     # `component:` through {Views.render_component}), wraps it in a
     # `<turbo-stream action="replace">` for `target` ({Turbo.replace}) and
-    # broadcasts it to `stream` (a name or a record, {Stream.name_for}).
+    # broadcasts it to `stream`: a name, a record, or several of them, which
+    # name one stream together ({Stream.name_for}), the one
+    # `turbo_stream_from` opens with the same arguments.
     # @example
     #   Cybertrain::Stream.broadcast_replace_to(article, target: article, partial: "articles/article",
     #                                           locals: { article: article })
     # @return [Integer] the message id
     # @api public
-    def self.broadcast_replace_to(stream, target:, html: "", partial: "", locals: {}, component: nil)
+    def self.broadcast_replace_to(*stream, target:, html: "", partial: "", locals: {}, component: nil)
       content = Stream.render_content(html, partial, locals, component)
       Stream.broadcast(Stream.name_for(stream), Turbo.replace(target, content).to_s)
     end
 
     # As {.broadcast_replace_to}, with `action="update"`.
     # @api public
-    def self.broadcast_update_to(stream, target:, html: "", partial: "", locals: {}, component: nil)
+    def self.broadcast_update_to(*stream, target:, html: "", partial: "", locals: {}, component: nil)
       content = Stream.render_content(html, partial, locals, component)
       Stream.broadcast(Stream.name_for(stream), Turbo.update(target, content).to_s)
     end
 
     # As {.broadcast_replace_to}, with `action="append"`.
     # @api public
-    def self.broadcast_append_to(stream, target:, html: "", partial: "", locals: {}, component: nil)
+    def self.broadcast_append_to(*stream, target:, html: "", partial: "", locals: {}, component: nil)
       content = Stream.render_content(html, partial, locals, component)
       Stream.broadcast(Stream.name_for(stream), Turbo.append(target, content).to_s)
     end
 
     # As {.broadcast_replace_to}, with `action="prepend"`.
     # @api public
-    def self.broadcast_prepend_to(stream, target:, html: "", partial: "", locals: {}, component: nil)
+    def self.broadcast_prepend_to(*stream, target:, html: "", partial: "", locals: {}, component: nil)
       content = Stream.render_content(html, partial, locals, component)
       Stream.broadcast(Stream.name_for(stream), Turbo.prepend(target, content).to_s)
     end
 
     # As {.broadcast_replace_to}, with `action="before"`.
     # @api public
-    def self.broadcast_before_to(stream, target:, html: "", partial: "", locals: {}, component: nil)
+    def self.broadcast_before_to(*stream, target:, html: "", partial: "", locals: {}, component: nil)
       content = Stream.render_content(html, partial, locals, component)
       Stream.broadcast(Stream.name_for(stream), Turbo.before(target, content).to_s)
     end
 
     # As {.broadcast_replace_to}, with `action="after"`.
     # @api public
-    def self.broadcast_after_to(stream, target:, html: "", partial: "", locals: {}, component: nil)
+    def self.broadcast_after_to(*stream, target:, html: "", partial: "", locals: {}, component: nil)
       content = Stream.render_content(html, partial, locals, component)
       Stream.broadcast(Stream.name_for(stream), Turbo.after(target, content).to_s)
     end
@@ -772,7 +787,7 @@ module Cybertrain
     # `<turbo-stream action="remove" target="...">` to `stream`.
     # @return [Integer] the message id
     # @api public
-    def self.broadcast_remove_to(stream, target:)
+    def self.broadcast_remove_to(*stream, target:)
       Stream.broadcast(Stream.name_for(stream), Turbo.remove(target).to_s)
     end
 
@@ -780,7 +795,7 @@ module Cybertrain
     # themselves (Turbo 8's morphing refresh).
     # @return [Integer] the message id
     # @api public
-    def self.broadcast_refresh_to(stream)
+    def self.broadcast_refresh_to(*stream)
       Stream.broadcast(Stream.name_for(stream), Turbo.refresh.to_s)
     end
 

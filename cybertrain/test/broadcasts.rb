@@ -326,7 +326,8 @@ end
 # Passes when `count` messages were broadcast to `stream` (rows written to
 # `cybertrain_messages`) while the block ran, or, without a block, since
 # the test began; answers their payloads, oldest first. `stream` is a name
-# or a record (its {Cybertrain::Stream.name_for}, `"articles:12"`).
+# or a record (its {Cybertrain::Stream.name_for}, `"articles:12"`), or a
+# list of them that names one stream (`[article, :comments]`).
 #
 # Only rows still in the table are counted. In-process nothing deletes
 # them, but a test that boots a real server (`Application#serve`) runs its
@@ -340,7 +341,7 @@ end
 #     post article_comments_path(articles(:one)), params: { comment: { body: "Hi" } }
 #   end
 #   assert_includes payloads[0], 'target="comments"'
-# @param stream [String, Cybertrain::Model]
+# @param stream [String, Cybertrain::Model, Array]
 # @param count [Integer]
 # @yield the code that broadcasts (optional)
 # @return [Array<String>] the payloads counted
@@ -361,7 +362,7 @@ end
 # Passes when nothing was broadcast to `stream` while the block ran, or,
 # without a block, since the test began: `assert_broadcasts(stream, 0)`
 # (and, as it, blind to rows a real server's poller pruned).
-# @param stream [String, Cybertrain::Model]
+# @param stream [String, Cybertrain::Model, Array]
 # @yield the code that must not broadcast (optional)
 # @return [nil]
 # @api public
@@ -379,7 +380,7 @@ end
 # Passes when the last response (or `render_inline`) of this test holds
 # exactly `count` `<turbo-stream action="..." target="...">` elements, as
 # turbo-rails' assertion does (count 1 by default). `target` is a DOM id
-# or a record (its dom_id, `"article_12"`); `""` matches a stream with no
+# or a record (its dom_id, `"article_12"`), or `[record, :prefix]`; `""` matches a stream with no
 # target (`refresh`). After an integration request the response must be
 # `text/vnd.turbo-stream.html` (turbo-rails' media type check; its
 # `status: :ok` check is not made: assert the status with
@@ -391,7 +392,7 @@ end
 #        headers: { "Accept" => "text/vnd.turbo-stream.html" }
 #   assert_turbo_stream action: "append", target: "comments"
 # @param action [String]
-# @param target [String, Cybertrain::Model]
+# @param target [String, Cybertrain::Model, Array]
 # @param count [Integer]
 # @return [nil]
 # @raise [ArgumentError] for a negative count

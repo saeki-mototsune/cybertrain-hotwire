@@ -11,4 +11,4 @@ ok   assert_turbo_stream checks a response's media type, never a render's
 ok   a stream with targets= is named so, and target: "" matches one with no target
 ok   assert_turbo_stream takes a record as the target and count:
 ok   assert_turbo_stream does not read a template's content, only the elements around it
-13 tests, 122 assertions, 0 failures
+13 tests, 125 assertions, 0 failures

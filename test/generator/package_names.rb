@@ -50,7 +50,8 @@ CONSTANTS = Cybertrain.constants.select { |name| ours?(Cybertrain.const_source_l
 
 test "the feature answers the view helpers it says it has" do
   dispatch = File.read("#{ROOT}/cybertrain/template/stream_helpers.rb")[/^      def streams_helper\(.*?^      end/m]
-  assert_equal VIEW_HELPERS, dispatch.scan(/when "(\w+)"/).flatten.sort
+  arms = dispatch.scan(/^ *when ((?:"\w+"(?:,\s*)?)+)/).flatten
+  assert_equal VIEW_HELPERS, arms.flat_map { |names| names.scan(/"(\w+)"/).flatten }.sort
 end
 
 test "script/check-reserved-names lists the package's names" do
@@ -61,7 +62,7 @@ end
 
 # The lists hold the framework's names too: of those, no other is a stream's.
 test "gen and the generators reserve them" do
-  assert_equal HELPERS, Cybertrain::Gen::HelperScan::RESERVED_HELPER_NAMES.grep(/stream/).sort
+  assert_equal HELPERS, Cybertrain::Gen::HelperScan::RESERVED_HELPER_NAMES.grep(/stream|turbo/).sort - ["turbo_frame_tag"]
   assert_equal ASSERTIONS, Cybertrain::Gen::FixtureScan::TAKEN_NAMES.grep(/broadcast|turbo/).sort
   assert_equal ACTIONS, CLI::Templates::ATTACHMENT_RESERVED_ACTIONS.grep(/turbo/).sort
 end

@@ -439,8 +439,30 @@ def token_in(html)
   html.byteslice(from, stop - from)
 end
 
-test "turbo_stream_from renders a source whose token names the streams" do
-  html = render_with(Cybertrain::Template::Helpers.new(nil), "<%= turbo_stream_from 'alerts', article %>")
+test "turbo_stream_from's arguments name one stream, as in turbo-rails" do
+  helpers = Cybertrain::Template::Helpers.new(nil)
+  html = render_with(helpers, "<%= turbo_stream_from article, :comments %>")
+  assert_equal ["articles:1:comments"], Stream.verify(token_in(html))
+  html = render_with(helpers, "<%= turbo_stream_from([article, :comments]) %>")
+  assert_equal ["articles:1:comments"], Stream.verify(token_in(html))
+  html = render_with(helpers, "<%= turbo_stream_from article, id: 'feed', data: { x: 1 }, hidden: true %>")
+  assert_equal ["articles:1"], Stream.verify(token_in(html))
+  assert html.end_with?("\" id=\"feed\" data-x=\"1\" hidden=\"hidden\"></turbo-stream-source>")
+end
+
+test "turbo_stream_from refuses a nil in the name, no stream, and a channel" do
+  helpers = Cybertrain::Template::Helpers.new(nil)
+  message = assert_raises("Cybertrain::Template::RuntimeError") { render_with(helpers, "<%= turbo_stream_from nil, :notices %>") }
+  assert_includes message, "nil or \"\" in the list"
+  message = assert_raises("Cybertrain::Template::RuntimeError") { render_with(helpers, "<%= turbo_stream_from %>") }
+  assert_includes message, "turbo_stream_from needs at least one stream"
+  message = assert_raises("Cybertrain::Template::RuntimeError") { render_with(helpers, "<%= turbo_stream_from 'a', channel: 'RoomChannel' %>") }
+  assert_includes message, "turbo_stream_from takes no channel: (RoomChannel)"
+  assert_includes render_with(helpers, "<%= turbo_stream_from 'a', channel: 'Turbo::StreamsChannel' %>"), "></turbo-stream-source>"
+end
+
+test "turbo_stream_from streams: opens several with one token" do
+  html = render_with(Cybertrain::Template::Helpers.new(nil), "<%= turbo_stream_from streams: ['alerts', article] %>")
   assert html.start_with?("<turbo-stream-source src=\"/cybertrain/stream?s=")
   assert html.end_with?("\"></turbo-stream-source>")
   assert_equal ["alerts", "articles:1"], Stream.verify(token_in(html))
@@ -460,8 +482,9 @@ end
 
 test "signed_stream_name and stream_source_path" do
   helpers = Cybertrain::Template::Helpers.new(nil)
-  name = render_with(helpers, "<%= signed_stream_name 'alerts', article %>")
+  name = render_with(helpers, "<%= signed_stream_name streams: ['alerts', article] %>")
   assert_equal ["alerts", "articles:1"], Stream.verify(name)
+  assert_equal ["articles:1:alerts"], Stream.verify(render_with(helpers, "<%= signed_stream_name article, :alerts %>"))
   path = render_with(helpers, "<%= stream_source_path 'alerts' %>")
   assert path.start_with?("/cybertrain/stream?s=")
   assert path.end_with?("&amp;mode=json")

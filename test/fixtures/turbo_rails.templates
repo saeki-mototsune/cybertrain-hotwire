@@ -1,0 +1,33 @@
+<%= turbo_stream.replace([article, :meta], partial: "article", locals: { article: article }, method: :morph) %>
+<%= turbo_stream.replace([article], html: "x", method: "morph") %>
+<%= turbo_stream.before "list", partial: "article", locals: { article: article }, method: :morph %>
+<%= turbo_stream.append :list, partial: "row", collection: [article, two], as: :item %>
+<%= turbo_stream.append :list, partial: "row", collection: [article, two], as: :item, spacer_template: "line" %>
+<%= turbo_stream.append :list, partial: "row", collection: [], as: :item %>
+<%= turbo_stream.append "list", article %>
+<%= turbo_stream.append "list", raw("<b>x</b>") %>
+<%= turbo_stream.replace article %>
+<%= turbo_stream.update "x" %>
+<%= turbo_stream.update "x", html: nil %>
+<%= turbo_stream.update article, html: nil %>
+<%= turbo_stream.replace "x", template: "articles/note", locals: { title: "N" } %>
+<%= turbo_stream.update_all ".count", "5" %>
+<%= turbo_stream.update_all ".count > b", "5", method: :morph %>
+<%= turbo_stream.remove_all article %>
+<%= turbo_stream.remove_all([article, :x]) %>
+<%= turbo_stream.remove([article, :container]) %>
+<%= turbo_stream.remove(["a", "b"]) %>
+<%= turbo_stream.refresh %>
+<%= turbo_stream.refresh request_id: "abc" %>
+<%= turbo_stream_action_tag :append, target: article, incomplete: true, off: false, none: nil, template: raw("<i>") %>
+<%= turbo_stream_action_tag "highlight", targets: ".a", data: { a_b: 1 } %>
+<%= turbo_stream_action_tag :remove, target: "x", template: "z" %>
+<%= turbo_stream_action_tag :reload %>
+<%= turbo_stream_refresh_tag request_id: nil %>
+<%= turbo_refresh_method_tag %><%= turbo_refresh_method_tag :morph %><%= turbo_refresh_scroll_tag %>
+<%= turbo_exempts_page_from_cache_tag %><%= turbo_exempts_page_from_preview_tag %><%= turbo_page_requires_reload_tag %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %><%= yield :head %>
+<% turbo_refreshes_with %><% turbo_exempts_page_from_cache %><%= yield :head %>
+<%= turbo_exempts_page_from_preview %><% turbo_page_requires_reload %><%= yield :head %>
+<%= turbo_stream.update "x" do %><b><%= article.title %></b><% end %>
+<%= turbo_stream.append_all ".list", two %>

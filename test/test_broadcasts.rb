@@ -148,6 +148,14 @@ test "assert_broadcasts with a record and a name answers the payloads" do
   # A record's stream is its name_for: "articles:1".
   payloads = assert_broadcasts("articles:1", 1) { Stream.broadcast_refresh_to(article) }
   assert_equal "<turbo-stream action=\"refresh\"></turbo-stream>", payloads[0]
+  # Several arguments name one stream, which a list names too.
+  payloads = assert_broadcasts([article, :comments], 2) do
+    Stream.broadcast_append_to(article, :comments, target: [article, :list], html: "x")
+    Stream.broadcast_remove_to([article, :comments], target: "y")
+    Stream.broadcast_refresh_to(article, :other)
+  end
+  assert_equal "<turbo-stream action=\"append\" target=\"list_article_1\"><template>x</template></turbo-stream>", payloads[0]
+  assert_broadcasts("articles:1:comments", 2)
   # A plain payload is answered as it was written.
   assert_equal ["{\"n\":1}"], assert_broadcasts("json", 1) { Stream.broadcast("json", "{\"n\":1}") }
 end

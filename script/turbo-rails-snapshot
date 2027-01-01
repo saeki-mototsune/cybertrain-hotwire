@@ -1,0 +1,39 @@
+#!/usr/bin/env ruby
+# Writes test/fixtures/turbo_rails.html: what turbo-rails renders for each
+# line of test/fixtures/turbo_rails.templates, a line each. test/turbo_rails.rb
+# renders the same templates here and compares. Run it after a change to the
+# templates, or for a new turbo-rails:
+#
+#   gem install turbo-rails activemodel
+#   script/turbo-rails-snapshot
+require "rails"
+require "action_controller/railtie"
+require "active_model"
+require "turbo-rails"
+
+class Snapshot < Rails::Application
+  config.eager_load = false
+  config.logger = Logger.new(nil)
+  config.secret_key_base = "x" * 64
+end
+Snapshot.initialize!
+
+class Article
+  include ActiveModel::Model
+  attr_accessor :id, :title
+
+  def persisted? = true
+  def to_key = [id]
+end
+
+class ApplicationController < ActionController::Base; end
+
+FIXTURES = File.expand_path("../test/fixtures", __dir__)
+locals = { article: Article.new(id: 3, title: "T & U"), two: Article.new(id: 4, title: "Four") }
+
+html = File.readlines("#{FIXTURES}/turbo_rails.templates", chomp: true).map do |template|
+  lookup = ActionView::LookupContext.new(["#{FIXTURES}/views/rails"], {}, ["articles"])
+  view = ApplicationController.new.view_context_class.new(lookup, {}, ApplicationController.new)
+  view.render(inline: template.gsub("yield :head", "content_for(:head)"), locals: locals).tr("\n", " ")
+end
+File.write("#{FIXTURES}/turbo_rails.html", "#{html.join("\n")}\n")

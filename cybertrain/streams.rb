@@ -7,8 +7,8 @@
 #   the endpoint (SSE and WebSocket), its poller   cybertrain/stream/*.rb
 #   the <turbo-stream> elements                    cybertrain/turbo.rb
 #   Controller#turbo_stream (TurboStreams)          cybertrain/turbo_stream_renderer.rb, here
-#   turbo_stream_from, turbo_stream, signed_stream_name and
-#   stream_source_path in templates                cybertrain/template/stream_helpers.rb,
+#   turbo_stream_from, turbo_stream, turbo_refreshes_with and
+#   the other helpers of templates                 cybertrain/template/stream_helpers.rb,
 #                                                  template/turbo_stream_builder.rb
 #
 # The core never names any of this: Application#build_stack mounts the
@@ -34,9 +34,9 @@ module Cybertrain
   # Defined here, on the core's Controller, by cybertrain/streams.
   class Controller
     # The Turbo Stream builder of an action (turbo-rails' `turbo_stream`):
-    # replace, update, append, prepend, before and after (a target and one
-    # of `partial:` with `locals:`, or `html:`) and remove (a target), each
-    # a `<turbo-stream>` element for `render turbo_stream:`.
+    # replace, update, append, prepend, before and after (a target and its
+    # content), remove, the `_all` form of each and refresh: a
+    # `<turbo-stream>` element for `render turbo_stream:`.
     # @example
     #   render turbo_stream: turbo_stream.replace(@comment, partial: "comment", locals: { comment: @comment })
     # @return [TurboStreams]
@@ -83,7 +83,12 @@ module Cybertrain
 
     def feature_helper?(name)
       case name
-      when "turbo_stream_from", "turbo_stream", "signed_stream_name", "stream_source_path" then true
+      when "turbo_stream_from", "turbo_stream", "signed_stream_name", "stream_source_path",
+           "turbo_stream_action_tag", "turbo_stream_refresh_tag",
+           "turbo_refreshes_with", "turbo_refresh_method_tag", "turbo_refresh_scroll_tag",
+           "turbo_exempts_page_from_cache", "turbo_exempts_page_from_cache_tag",
+           "turbo_exempts_page_from_preview", "turbo_exempts_page_from_preview_tag",
+           "turbo_page_requires_reload", "turbo_page_requires_reload_tag" then true
       else false
       end
     end
