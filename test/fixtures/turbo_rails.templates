@@ -31,3 +31,6 @@
 <%= turbo_exempts_page_from_preview %><% turbo_page_requires_reload %><%= yield :head %>
 <%= turbo_stream.update "x" do %><b><%= article.title %></b><% end %>
 <%= turbo_stream.append_all ".list", two %>
+<% @seen = "iv" %><% note = "local" %><%= turbo_stream.update "x", template: "articles/scope", locals: { title: "N" } %><%= @left %><%= yield :side %>
+<% @seen = "iv" %><%= turbo_stream.update "x", template: "articles/options", locals: { size: 2, kind: "k" } %>
+<%= turbo_stream.update "x", template: "articles/options" %>

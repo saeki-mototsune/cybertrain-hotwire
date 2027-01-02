@@ -243,8 +243,9 @@ module Cybertrain
       engine = Rendering.engine_for(@controller.class.name)
       path = Turbo.view_path(@controller.controller_path, view)
       given = Rendering.stringify_locals(locals)
-      Template::Helpers.check_locals(engine.template(path), given.keys)
-      engine.render(path, @controller.view_env(given), Views.helpers_builder.call(@controller)).to_s
+      env = @controller.view_env(given)
+      Template::Helpers.settle_locals(engine.template(path), given.keys, env)
+      engine.render(path, env, Views.helpers_builder.call(@controller)).to_s
     end
   end
 end

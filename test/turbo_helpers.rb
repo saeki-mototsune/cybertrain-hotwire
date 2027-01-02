@@ -137,6 +137,16 @@ test "the page settings refuse what Turbo does not know" do
                render_error("<%= turbo_refresh_scroll_tag :keep %>")
 end
 
+test "a template: sees its locals and the instance variables, not the caller's locals" do
+  assert_includes render_error("<%= turbo_stream.update \"x\", template: \"caller\" %>"), "article"
+  assert_equal "<turbo-stream action=\"update\" target=\"x\"><template>T &amp; U\n</template></turbo-stream>",
+               render_inline("<%= turbo_stream.update \"x\", template: \"caller\", locals: { article: article } %>")
+  assert_equal "<turbo-stream action=\"update\" target=\"x\"><template>|true|false|false\n</template></turbo-stream>left",
+               render_inline("<%= turbo_stream.update \"x\", template: \"scope\", locals: { title: \"N\" } %><%= @left %>")
+  assert_includes render_error("<%= turbo_stream.update \"x\", template: \"note\", locals: { __title: \"N\" } %>"),
+                  "'__title' is no name for a local"
+end
+
 class TurboHelpersArticlesController < Cybertrain::Controller
   def controller_path = "articles"
   def show
@@ -169,6 +179,8 @@ class TurboHelpersArticlesController < Cybertrain::Controller
       turbo_stream.prepend("list", two),
       turbo_stream.replace_all(one),
       turbo_stream.update("note", template: "note", locals: { title: "N" }),
+      turbo_stream.update("note", template: "options", locals: { size: 2, kind: "k" }),
+      turbo_stream.update("note", template: "scope", locals: { title: "N" }),
       turbo_stream.before("list"),
       turbo_stream.after(one, html: nil),
       turbo_stream.update_all(".count", 5),
@@ -225,6 +237,8 @@ test "a controller's builder takes what a template's does" do
                "<turbo-stream action=\"prepend\" target=\"list\"><template><p>Four</p></template></turbo-stream>" \
                "<turbo-stream action=\"replace\" targets=\"#article_3\"><template><p>T &amp; U</p></template></turbo-stream>" \
                "<turbo-stream action=\"update\" target=\"note\"><template><h1>N</h1></template></turbo-stream>" \
+               "<turbo-stream action=\"update\" target=\"note\"><template><i>2k</i>\n</template></turbo-stream>" \
+               "<turbo-stream action=\"update\" target=\"note\"><template>|true|false|false\n</template></turbo-stream>" \
                "<turbo-stream action=\"before\" target=\"list\"><template></template></turbo-stream>" \
                "<turbo-stream action=\"after\" target=\"article_3\"><template></template></turbo-stream>" \
                "<turbo-stream action=\"update\" targets=\".count\"><template>5</template></turbo-stream>" \

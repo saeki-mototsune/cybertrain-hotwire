@@ -6,7 +6,7 @@ and the `<turbo-stream>` elements of [Turbo](https://turbo.hotwired.dev). It
 is a spin package, compiled into the application that depends on it.
 
 ```sh
-cybertrain spin add cybertrain-hotwire --git https://github.com/saeki-mototsune/cybertrain-hotwire --ref v0.2.0
+cybertrain spin add cybertrain-hotwire --git https://github.com/saeki-mototsune/cybertrain-hotwire --ref v0.2.1
 cybertrain generate hotwire
 ```
 
