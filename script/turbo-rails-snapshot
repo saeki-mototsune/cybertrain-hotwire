@@ -1,8 +1,8 @@
 #!/usr/bin/env ruby
 # Writes test/fixtures/turbo_rails.html: what turbo-rails renders for each
-# line of test/fixtures/turbo_rails.templates, a line each. test/turbo_rails.rb
-# renders the same templates here and compares. Run it after a change to the
-# templates, or for a new turbo-rails:
+# line of test/fixtures/turbo_rails.templates, a line each.
+# test/framework/turbo_rails.rb renders the same templates here and compares.
+# Run it after a change to the templates, or for a new turbo-rails:
 #
 #   gem install turbo-rails activemodel
 #   script/turbo-rails-snapshot

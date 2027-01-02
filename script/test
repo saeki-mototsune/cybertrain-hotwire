@@ -1,8 +1,9 @@
 #!/bin/sh
-# The streams' tests, test/*.rb and test/mysql/*.rb: each is a program whose
-# output is compared with its snapshot, NAME.rb.expected.
+# The streams' tests, test/framework/*.rb and test/mysql/*.rb: each is a
+# program whose output is compared with its snapshot, NAME.rb.expected.
+# `spin test` runs them too, through test/package.rb.
 #
-#   script/test                          every test, compiled (spin test)
+#   script/test                          every test, compiled
 #   script/test stream mysql/stream      these ones
 #   script/test --cruby [NAME...]        the same under Ruby, on CyberTrain's
 #                                        CRuby preview: seconds, but no proof
@@ -44,7 +45,7 @@ tests=""
 mysql=""
 left_out=""
 if [ "$#" -eq 0 ]; then
-  tests=$(ls test/*.rb)
+  tests=$(cd test/framework && ls *.rb | sed "s|^|test/|")
   if [ -n "${CYBERTRAIN_TEST_MYSQL_URL:-}" ]; then
     mysql=$(ls test/mysql/*.rb)
   else
@@ -53,14 +54,19 @@ if [ "$#" -eq 0 ]; then
 fi
 for name in "$@"; do
   name=${name#test/}
-  file="test/${name%.rb}.rb"
+  name=${name#framework/}
+  name=${name%.rb}.rb
+  case "$name" in
+    mysql/*) file="test/$name" ;;
+    *) file="test/framework/$name" ;;
+  esac
   if [ ! -f "$file.expected" ]; then
     echo "test: no test $name" >&2
     usage
   fi
   case "$file" in
     test/mysql/*) mysql="$mysql $file" ;;
-    *) tests="$tests $file" ;;
+    *) tests="$tests test/$name" ;;
   esac
 done
 
@@ -68,6 +74,10 @@ work="$root/build/workspace"
 rm -rf "$work"
 mkdir -p "$work/script"
 cp -Rp test "$work/test"
+# spin test reads test/*.rb alone: here these programs are that.
+rm "$work"/test/package.rb*
+mv "$work"/test/framework/* "$work/test/"
+rmdir "$work/test/framework"
 cp -p "$framework/script/test-mysql" "$work/script/test-mysql"
 cat > "$work/spin.toml" <<TOML
 [package]
