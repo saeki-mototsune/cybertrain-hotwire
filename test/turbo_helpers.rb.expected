@@ -4,8 +4,9 @@ ok   turbo_stream refuses a doubled content, and unknown actions and options
 ok   a second argument that is text is escaped, unlike in turbo-rails
 ok   a partial's name may start with a slash; a missing view is named
 ok   the page settings refuse what Turbo does not know
+ok   a template: sees its locals and the instance variables, not the caller's locals
 ok   render turbo_stream: [..] in a controller sets the content type
 ok   a controller's builder takes what a template's does
 ok   render turbo_stream: refuses a plain String; the controller builder checks its partial and content
 ok   a turbo_stream response carries the headers every response does
-10 tests, 48 assertions, 0 failures
+11 tests, 52 assertions, 0 failures

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1 (2027-01-02)
+
+Needs CyberTrain's main of 2027-01-02 (its pull request #627).
+
+- **Fixed:** `turbo_stream`'s `template:` with `locals:` in a template raised
+  `undefined helper` for the local with that CyberTrain.
+- **Changed:** the view `template:` names sees its `locals:` and the instance
+  variables, as in Rails, and no longer the locals of the template that
+  renders it: pass what it uses in `locals:`. An instance variable it sets
+  reaches the rest of the page.
+- A `locals:` comment with `**options`, and `local_assigns`, work in such a
+  view, in templates and in controllers.
+
 ## 0.2.0 (2027-01-01)
 
 What a Rails application writes with turbo-rails 2.0.23 gives the same HTML

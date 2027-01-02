@@ -14,6 +14,7 @@
 #                                            settings of Turbo Drive
 require "cybertrain/cast"
 require "cybertrain/html"
+require "cybertrain/key"
 require "cybertrain/model"
 require "cybertrain/views"
 require "cybertrain/stream"
@@ -71,6 +72,19 @@ module Cybertrain
           end
 
           TurboStreamBuilder.new(self, interp, env)
+        when "turbo_stream template"
+          # No helper's name: the builder's `template:`, args the view's path
+          # and kwargs its locals. In here for the class's private methods, and
+          # not a method of its own, whose name applications could not use.
+          scope = partial_env(env)
+          names = Array.new(0) { "" }
+          kwargs.each_key do |given|
+            key = Key.string_of(given)
+            names << key
+            scope[key] = kwargs[given]
+          end
+          path = FormBuilder.value_text(args[0])
+          render_partial_scope(Views.configured_engine.template(path), names, interp, scope, env)
         when "signed_stream_name" then signed_stream_name(name, args, kwargs, NAME_KEYWORDS)
         when "stream_source_path" then stream_source_path(args, kwargs)
         when "turbo_stream_action_tag" then turbo_stream_action_tag(args, kwargs)

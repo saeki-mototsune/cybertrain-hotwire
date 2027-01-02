@@ -178,18 +178,11 @@ module Cybertrain
       end
 
       # A whole view, "messages/show" or one of this directory's, without a
-      # layout. It sees what a partial here would.
+      # layout. It sees what a partial here would: its locals and the instance
+      # variables, not the locals of this template.
       def template_content(view, locals)
-        dir = FormBuilder.value_text(@env["__template_dir"])
-        found = Views.configured_engine.template(Turbo.view_path(dir, view))
-        names = Array.new(0) { "" }
-        locals.each_key { |key| names << key }
-        Helpers.check_locals(found, names)
-        scope = @env.dup
-        names.each { |key| scope[key] = locals[key] }
-        html = @interp.render(found, scope)
-        scope.each_key { |key| @env[key] = scope[key] if key.start_with?("__content_") }
-        html.to_s
+        path = Turbo.view_path(FormBuilder.value_text(@env["__template_dir"]), view)
+        FormBuilder.value_text(@helpers.streams_helper("turbo_stream template", [path], locals, nil, @interp, @env))
       end
 
       def remove_stream(action, args, kwargs, has_block)
