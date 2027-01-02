@@ -8,9 +8,9 @@ require "cybertrain/test"
 require_relative "support/tables"
 require_relative "support/services"
 
-# test/stream.rb on MySQL, against the server CYBERTRAIN_TEST_MYSQL_URL
+# test/framework/stream.rb on MySQL, against the server CYBERTRAIN_TEST_MYSQL_URL
 # names (script/test-mysql runs this program): the same tests and the same
-# snapshot (test/stream.rb.expected's ok lines), so broadcasts, their ids,
+# snapshot (test/framework/stream.rb.expected's ok lines), so broadcasts, their ids,
 # the poller, prune and replay answer on MySQL what they answer on SQLite;
 # then MySQL's own: broadcast_joins_transaction (a broadcast in a
 # transaction that rolls back is gone with it, one in a transaction that

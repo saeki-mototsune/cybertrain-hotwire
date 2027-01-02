@@ -94,6 +94,7 @@ An application that only uses `turbo_frame_tag`, `format.turbo_stream` or
 ## Development
 
 ```sh
+spin test                         # script/generator-test and script/test: what `spin publish` asks for
 script/test                       # every test, compiled: some minutes each
 script/test stream mysql/stream   # these ones
 script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
@@ -101,14 +102,17 @@ script/generator-test             # what the generator writes, and that CyberTra
 ```
 
 `script/turbo-rails-snapshot` renders `test/fixtures/turbo_rails.templates`
-with the turbo-rails gem; `test/turbo_rails.rb` compares its output with this
-package's.
+with the turbo-rails gem; `test/framework/turbo_rails.rb` compares its output
+with this package's.
 
 They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
 and `script/test` needs the Spinel release that checkout pins on `PATH`.
-`spin test` does not run here: the tests need the framework, which this
-package does not depend on, so `script/test` runs them in a package that
-depends on both.
+
+`spin test`, which `spin publish` runs first, is the program `test/package.rb`:
+it runs `script/generator-test` and `script/test`, compiled, and shows their
+output only when they fail. The tests in `test/framework` need the framework,
+which this package does not depend on, so `script/test` runs them in a package
+that depends on both.
 
 The tests in `test/mysql` need a MySQL server; `script/test` leaves them out,
 and says so, without one:

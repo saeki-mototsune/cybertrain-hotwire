@@ -43,6 +43,7 @@ jobs:
       # test/mysql/*.rb are the job mysql-tests'.
       - run: script/test --cruby
 
+  # Every test compiled, as `spin publish` runs them.
   tests:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -56,13 +57,16 @@ jobs:
           ref: ${{ env.FRAMEWORK_REF }}
           path: framework
           persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
       - name: Install the headers the tests compile against
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
       - uses: ./.github/actions/setup-spinel
         with:
           cybertrain: framework
       # test/mysql/*.rb are the job mysql-tests'.
-      - run: script/test
+      - run: spin test
 
   # The two programs of the server's sockets, whose behaviour has differed
   # between the systems (CyberTrain's script/ci-changes, the `macos` rule).
